@@ -20,6 +20,68 @@ if (file_exists($dataFile)) {
     }
 }
 
+// POST: validate and save
+$errors = [];
+$old    = ["title" => "", "date" => "", "category" => "", "mood" => "", "story" => ""];
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    foreach ($old as $field => $_value) {
+        $old[$field] = trim((string) ($_POST[$field] ?? ""));
+    }
+
+    if ($old["title"] === "") {
+        $errors[] = "Title is required.";
+    } elseif (mb_strlen($old["title"]) < 3) {
+        $errors[] = "Title must be at least 3 characters.";
+    }
+
+    $date = DateTime::createFromFormat("Y-m-d", $old["date"]);
+    $dateErrors = DateTime::getLastErrors();
+    if ($old["date"] === "") {
+        $errors[] = "Date is required.";
+    } elseif (
+        !$date
+        || ($dateErrors !== false && ($dateErrors["warning_count"] > 0 || $dateErrors["error_count"] > 0))
+        || $date->format("Y-m-d") !== $old["date"]
+    ) {
+        $errors[] = "Date is not a valid date.";
+    }
+
+    if (!in_array($old["category"], $categories, true)) {
+        $errors[] = "Please choose a valid category.";
+    }
+
+    if (!in_array($old["mood"], $moods, true)) {
+        $errors[] = "Please choose a valid mood.";
+    }
+
+    if ($old["story"] === "") {
+        $errors[] = "Journal story is required.";
+    } elseif (mb_strlen($old["story"]) < 10) {
+        $errors[] = "Journal story must be at least 10 characters.";
+    }
+
+    if (empty($errors)) {
+        $newEntry = [
+            "title"    => $old["title"],
+            "date"     => $old["date"],
+            "category" => $old["category"],
+            "mood"     => $old["mood"],
+            "story"    => $old["story"],
+        ];
+        array_unshift($entries, $newEntry);
+
+        $json = json_encode($entries, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        if ($json === false || file_put_contents($dataFile, $json, LOCK_EX) === false) {
+            $errors[] = "Could not save your journal entry.";
+            array_shift($entries);
+        } else {
+            header("Location: index.php?saved=1");
+            exit;
+        }
+    }
+}
+
 // GET search + entries
 $q             = trim((string) ($_GET["q"] ?? ""));
 $filterCategory = (string) ($_GET["category"] ?? "");
@@ -44,8 +106,14 @@ $filtered = array_filter($entries, function (array $entry) use ($q, $filterCateg
 require "header.php";
 ?>
 
-<div class="col-lg-8">
+<div class="row g-4">
+    <?php if (isset($_GET["saved"])): ?>
+        <div class="col-12">
+            <div class="alert alert-success shadow-sm">Your journal entry was saved successfully.</div>
+        </div>
+    <?php endif; ?>
 
+    <div class="col-lg-8">
             <div class="card shadow border-0 mb-4" style="background: rgba(255,255,255,.93);">
                 <div class="card-body">
                     <form method="GET" action="index.php" class="row g-2 align-items-center">
@@ -90,7 +158,11 @@ require "header.php";
                                 <div class="card-body d-flex flex-column">
                                     <div class="d-flex justify-content-between align-items-center mb-2">
                                         <span class="badge rounded-pill <?= e($badge[$cat] ?? "bg-secondary") ?>"><?= e($cat) ?></span>
-                                        <small class="text-muted"><?= e(date("M j, Y", strtotime($entry["date"] ?? "now"))) ?></small>
+                                        <?php
+                                        $entryDate = DateTime::createFromFormat("Y-m-d", (string) ($entry["date"] ?? ""));
+                                        $displayDate = $entryDate ? $entryDate->format("M j, Y") : (string) ($entry["date"] ?? "");
+                                        ?>
+                                        <small class="text-muted"><?= e($displayDate) ?></small>
                                     </div>
                                     <h3 class="h5 fw-bold" style="color:#165b33;"><?= e($entry["title"] ?? "") ?></h3>
                                     <p class="card-text flex-grow-1" style="white-space: pre-line;"><?= e($entry["story"] ?? "") ?></p>
@@ -101,6 +173,57 @@ require "header.php";
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
+        </div>
+
+        <!-- POST and SAVE -->
+    <div class="col-lg-4">
+        <div class="card shadow border-0" style="background: rgba(255,255,255,.93);">
+            <div class="card-header fw-bold text-white" style="background:#165b33;">Add a Journal Entry</div>
+            <div class="card-body">
+                <?php if (!empty($errors)): ?>
+                    <div class="alert alert-danger">
+                        <ul class="mb-0">
+                            <?php foreach ($errors as $error): ?>
+                                <li><?= e($error) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
+
+                <form method="POST" action="index.php">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Title</label>
+                        <input type="text" id="title" name="title" class="form-control" value="<?= e($old["title"]) ?>">
+                    </div>
+                    <div class="mb-3">
+                        <label for="date" class="form-label">Date</label>
+                        <input type="date" id="date" name="date" class="form-control" value="<?= e($old["date"]) ?>">
+                    </div>
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Category</label>
+                        <select id="category" name="category" class="form-select">
+                            <option value="">Choose a category</option>
+                            <?php foreach ($categories as $cat): ?>
+                                <option value="<?= e($cat) ?>" <?= $old["category"] === $cat ? "selected" : "" ?>><?= e($cat) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="mood" class="form-label">Mood</label>
+                        <select id="mood" name="mood" class="form-select">
+                            <option value="">Choose a mood</option>
+                            <?php foreach ($moods as $mood): ?>
+                                <option value="<?= e($mood) ?>" <?= $old["mood"] === $mood ? "selected" : "" ?>><?= e($mood) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="story" class="form-label">Journal Story</label>
+                        <textarea id="story" name="story" class="form-control" rows="5"><?= e($old["story"]) ?></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Save Entry</button>
+                </form>
+            </div>
         </div>
     </div>
 </div>
