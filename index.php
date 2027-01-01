@@ -1,4 +1,14 @@
+
+
 <?php
+
+// Fallback so the app still works when the mbstring extension is disabled
+if (!function_exists("mb_strlen")) {
+    function mb_strlen($string)
+    {
+        return preg_match_all("/./us", (string) $string);
+    }
+}
 
 $dataFile   = __DIR__ . "/journal.json";
 $categories = ["Casual", "Food", "Travel", "Event", "Hangout"];

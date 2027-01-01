@@ -1,5 +1,13 @@
 [
   {
+    "title": "New year",
+    "date": "2027-01-31",
+    "category": "Event",
+    "mood": "Happy",
+    "story": "We made lots of preparation by going shopping for food, fruits, chocolates and fireworks and at night we went to church together and afterwards I helped in some of the preparations for new year's eve.\r\n\r\nAt 12 am we watched the fireworks, played party games, Ate food, took pictures and lit some of our own fireworks"
+  },
+
+  {
     "title": "Avengers Doomsday",
     "date": "2026-12-19",
     "category": "Hangout",
@@ -12,26 +20,5 @@
     "category": "Event",
     "mood": "Happy",
     "story": "Our family went to church and we prepared food for our Christmas dinner. Then we celebrated Christmas a with a small party on the rooftop."
-  },
-  {
-    "title": "asjdajsdajsdasdasd",
-    "date": "dasdasdasdasdasdsad",
-    "category": "Casual",
-    "mood": "asdasdasdasd",
-    "story": "asdasdasdasd"
-  },
-  {
-    "title": "asjdajsdajsdasdasd",
-    "date": "dasdasdasdasdasdsad",
-    "category": "Food",
-    "mood": "asdasdasdasd",
-    "story": "asdasdasdasd"
-  },
-  {
-    "title": "asjdajsdajsdasdasd",
-    "date": "dasdasdasdasdasdsad",
-    "category": "Travel",
-    "mood": "asdasdasdasd",
-    "story": "asdasdasdasd"
   }
 ]
